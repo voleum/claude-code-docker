@@ -3,6 +3,9 @@
 # Requires: docker with buildx and a completed docker login.
 #   IMAGE      - image name without a tag, e.g. user/claude-code
 #   APK_VER    - apk package version to build, e.g. 2.1.330-r1 (see check.sh)
+#   MOVING_TAGS - shared tags this build takes, a space-separated list out
+#                of "<major>.<minor>", "<major>" and "latest" (see check.sh).
+#                Empty: only the tags of this version. Unset: all three.
 #   PLATFORMS  - defaults to linux/amd64,linux/arm64
 set -eu
 
@@ -44,8 +47,28 @@ build() {
     $tags --push .
 }
 
+# Shared tags: "latest" is called "full" in the full variant, the others
+# get the -full suffix.
+MOVING_TAGS="${MOVING_TAGS-$MINOR $MAJOR latest}"
+base_tags="$APK_VER $VER"
+full_tags="$APK_VER-full $VER-full"
+for t in $MOVING_TAGS; do
+  if [ "$t" = "latest" ]; then
+    base_tags="$base_tags latest"
+    full_tags="$full_tags full"
+  elif [ "$t" = "$MINOR" ] || [ "$t" = "$MAJOR" ]; then
+    base_tags="$base_tags $t"
+    full_tags="$full_tags $t-full"
+  else
+    echo "MOVING_TAGS has a tag that does not belong to $VER: '$t'" >&2
+    exit 1
+  fi
+done
+
 # The -full variant goes last: check.sh treats its tag as "published"
-build base "$APK_VER" "$VER" "$MINOR" "$MAJOR" latest
-build full "$APK_VER-full" "$VER-full" "$MINOR-full" "$MAJOR-full" full
+# shellcheck disable=SC2086
+build base $base_tags
+# shellcheck disable=SC2086
+build full $full_tags
 
 echo "Published: $IMAGE:$APK_VER and $IMAGE:$APK_VER-full"

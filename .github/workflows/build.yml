@@ -14,6 +14,10 @@ on:
         description: Rebuild even if this version is already published
         type: boolean
         default: false
+      version:
+        description: Build this version instead of the newest one (e.g. 2.1.349)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -40,6 +44,7 @@ jobs:
         env:
           IMAGE: ${{ vars.DOCKERHUB_IMAGE || format('{0}/claude-code', secrets.DOCKERHUB_USERNAME) }}
           FORCE: ${{ inputs.force }}
+          VERSION: ${{ inputs.version }}
         run: sh ci/check.sh
 
       - name: Build
@@ -47,4 +52,5 @@ jobs:
         env:
           IMAGE: ${{ vars.DOCKERHUB_IMAGE || format('{0}/claude-code', secrets.DOCKERHUB_USERNAME) }}
           APK_VER: ${{ steps.check.outputs.version }}
+          MOVING_TAGS: ${{ steps.check.outputs.moving }}
         run: sh ci/build.sh

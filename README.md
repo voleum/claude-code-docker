@@ -177,6 +177,22 @@ Build Claude Code image -> Run workflow, or
 gh workflow run build.yml -f force=true
 ```
 
+### Building a skipped version
+
+The schedule builds only the newest version, so a release can be skipped
+when two come out between runs. To publish one afterwards, run the workflow
+manually and fill in `version`, for example `2.1.349`:
+
+```sh
+gh workflow run build.yml -f version=2.1.349
+```
+
+The tags of that version are always pushed (`2.1.349`, `2.1.349-r1` and
+their `-full` variants). A shared tag moves to it only when nothing newer
+exists in its line: `2.1` if this is the newest 2.1.x, `2` if it is the
+newest 2.x, `latest` and `full` if it is the newest version overall. So a
+late build never moves a shared tag backwards.
+
 ### Building locally
 
 ```sh
